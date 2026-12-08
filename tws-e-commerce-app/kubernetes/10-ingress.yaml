@@ -7,13 +7,10 @@ metadata:
   annotations:
     nginx.ingress.kubernetes.io/proxy-body-size: "50m"
     nginx.ingress.kubernetes.io/ssl-redirect: "false"
-
 spec:
   ingressClassName: nginx
-
   rules:
-    - host: "65.0.74.139"
-      http:
+    - http:
         paths:
           - path: /
             pathType: Prefix
