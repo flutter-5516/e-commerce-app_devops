@@ -1,3 +1,4 @@
+
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -5,13 +6,11 @@ metadata:
   namespace: easyshop
   annotations:
     nginx.ingress.kubernetes.io/proxy-body-size: "50m"
-    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+
 spec:
   ingressClassName: nginx
-  tls:
-    - hosts:
-        - "65.0.74.139"
-      # secretName: easyshop-tls
+
   rules:
     - host: "65.0.74.139"
       http:
@@ -23,5 +22,6 @@ spec:
                 name: easyshop-service
                 port:
                   number: 80
+
 
 
