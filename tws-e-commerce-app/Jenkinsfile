@@ -2,18 +2,19 @@
 
 pipeline {
     agent any
-    
+
     environment {
-         
-	DOCKER_HUB_USER_NAME = 'flutterr'
-        DOCKER_IMAGE_NAME = "${DOCKER_HUB_USER_NAME}/easyshop"
-   	DOCKER_MIGRATION_IMAGE_NAME = "${DOCKER_HUB_USER_NAME}/easyshop-migration"
+        DOCKER_HUB_USER_NAME = 'flutterr'
+        DOCKER_IMAGE_NAME = "${DOCKER_HUB_USER_NAME}/easyshop1"
+        DOCKER_MIGRATION_IMAGE_NAME = "${DOCKER_HUB_USER_NAME}/easyshop-migration1"
         DOCKER_IMAGE_TAG = "${BUILD_NUMBER}"
+
         GITHUB_CREDENTIALS = credentials('github-credentials')
         GIT_BRANCH = "master"
     }
-    
+
     stages {
+
         stage('Cleanup Workspace') {
             steps {
                 script {
@@ -21,45 +22,68 @@ pipeline {
                 }
             }
         }
-        
+
         stage('Clone Repository') {
             steps {
                 script {
-                    clone("https://github.com/LondheShubham153/tws-e-commerce-app.git","master")
+                    clone(
+                        "https://github.com/flutter-5516/e-commerce-app_devops.git",
+                        env.GIT_BRANCH
+                    )
                 }
             }
         }
-        
+
+        stage('Inspect Repository') {
+            steps {
+                sh '''
+                    echo "Current directory:"
+                    pwd
+
+                    echo "Repository contents:"
+                    ls -la
+
+                    echo "Finding Dockerfiles:"
+                    find . -maxdepth 5 -type f -name 'Dockerfile*'
+
+                    echo "Finding Kubernetes manifests:"
+                    find . -maxdepth 5 -type d -name 'kubernetes'
+                '''
+            }
+        }
+
         stage('Build Docker Images') {
             parallel {
+
                 stage('Build Main App Image') {
                     steps {
                         script {
                             docker_build(
                                 imageName: env.DOCKER_IMAGE_NAME,
                                 imageTag: env.DOCKER_IMAGE_TAG,
-                                dockerfile: 'Dockerfile',
-                                context: '.'
+                                dockerfile: 'tws-e-commerce-app/Dockerfile',
+                                context: 'tws-e-commerce-app'
                             )
                         }
                     }
                 }
-                
+
                 stage('Build Migration Image') {
                     steps {
                         script {
                             docker_build(
                                 imageName: env.DOCKER_MIGRATION_IMAGE_NAME,
                                 imageTag: env.DOCKER_IMAGE_TAG,
-                                dockerfile: 'scripts/Dockerfile.migration',
-                                context: '.'
+                                dockerfile: 'tws-e-commerce-app/scripts/Dockerfile.migration',
+                                context: 'tws-e-commerce-app'
                             )
                         }
                     }
                 }
+
             }
         }
-        
+
         stage('Run Unit Tests') {
             steps {
                 script {
@@ -67,20 +91,18 @@ pipeline {
                 }
             }
         }
-        
+
         stage('Security Scan with Trivy') {
             steps {
                 script {
-                    // Create directory for results
-                  
                     trivy_scan()
-                    
                 }
             }
         }
-        
+
         stage('Push Docker Images') {
             parallel {
+
                 stage('Push Main App Image') {
                     steps {
                         script {
@@ -92,7 +114,7 @@ pipeline {
                         }
                     }
                 }
-                
+
                 stage('Push Migration Image') {
                     steps {
                         script {
@@ -104,19 +126,23 @@ pipeline {
                         }
                     }
                 }
+
             }
         }
-        
-        // Add this new stage
+
         stage('Update Kubernetes Manifests') {
             steps {
                 script {
                     update_k8s_manifests(
-                        imageTag: env.DOCKER_IMAGE_TAG,
-                        manifestsPath: 'kubernetes',
-                        gitCredentials: 'github-credentials',
-                        gitUserName: 'Jenkins CI',
-                        gitUserEmail: 'shubhamnath5@gmail.com'
+                       imageTag: env.DOCKER_IMAGE_TAG,
+                       manifestsPath: 'tws-e-commerce-app/kubernetes',
+                       gitCredentials: 'github-credentials',
+                       gitUserName: 'Jenkins CI',
+                       gitUserEmail: 'divyanshgupta5516@gmail.com',
+                       gitRepoUrl: 'https://github.com/flutter-5516/e-commerce-app_devops.git',
+                       gitBranch: 'master',
+                       appImage: 'flutterr/easyshop1',
+                       migrationImage: 'flutterr/easyshop-migration1'
                     )
                 }
             }
