@@ -82,5 +82,9 @@ resource "aws_instance" "testinstance" {
     volume_size = 20
     volume_type = "gp3"
   }
-  
+}
+
+resource "aws_ec2_instance_state" "stop_testinstance" {
+  instance_id = aws_instance.testinstance.id
+  state       = "running"
 }
