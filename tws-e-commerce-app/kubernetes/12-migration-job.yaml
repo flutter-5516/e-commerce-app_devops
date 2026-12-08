@@ -8,7 +8,7 @@ spec:
     spec:
       containers:
       - name: migration
-        image: flutterr/easyshop-migration1:1
+        image: flutterr/easyshop-migration1:latest
         imagePullPolicy: Always
         env:
         - name: MONGODB_URI
